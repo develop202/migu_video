@@ -50,10 +50,7 @@ async function getAndroidURL(userId, token, pid, rateType) {
     TerminalId: "android",
     "X-UP-CLIENT-CHANNEL-ID": "2600037000-99000-200300220100002",
   }
-  // cctv5和5+开启flv后不能回放
-  if (pid != "641886683" && pid != "641886773") {
-    headers["appCode"] = "miguvideo_default_android"
-  }
+  // 不附带 appCode：咪咕已拉黑旧版 AppVersion + appCode=miguvideo_default_android（BLACK_APP_OR_TERMINAL）
 
   if (rateType != 2 && userId && token) {
     headers.UserId = userId
@@ -84,9 +81,9 @@ async function getAndroidURL(userId, token, pid, rateType) {
 
   printDebug(respData)
 
-  if (respData.rid == 'TIPS_NEED_MEMBER') {
+  if (respData?.rid == 'TIPS_NEED_MEMBER') {
     printYellow("该账号没有会员 正在降低画质")
-    let respRateType = parseInt(respData.body.urlInfo?.rateType) > 4 ? 4 : 3
+    let respRateType = parseInt(respData.body?.urlInfo?.rateType) > 4 ? 4 : 3
     params = "?sign=" + result.sign + "&rateType=" + respRateType
       + "&contId=" + pid + "&timestamp=" + timestramp + "&salt=" + result.salt
       + "&flvEnable=true&super4k=true" + enableH265Str + enableHDRStr
@@ -95,7 +92,7 @@ async function getAndroidURL(userId, token, pid, rateType) {
       headers: headers
     })
 
-    if (respData.rid == 'TIPS_NEED_MEMBER') {
+    if (respData?.rid == 'TIPS_NEED_MEMBER') {
       printYellow("账号非钻石会员 降低画质")
 
       params = "?sign=" + result.sign + "&rateType=3"
@@ -110,7 +107,10 @@ async function getAndroidURL(userId, token, pid, rateType) {
 
   printDebug(respData)
   // console.log(respData)
-  const url = respData.body.urlInfo?.url
+  if (respData?.rid == 'BLACK_APP_OR_TERMINAL') {
+    printRed("咪咕播放接口拒绝当前客户端标识 (BLACK_APP_OR_TERMINAL)，请检查 AppVersion 或请求头配置")
+  }
+  const url = respData?.body?.urlInfo?.url
   // console.log(rateType)
   // console.log(url)
   if (!url) {
@@ -120,7 +120,7 @@ async function getAndroidURL(userId, token, pid, rateType) {
       content: respData
     }
   }
-  pid = respData.body.content.contId
+  pid = respData.body.content?.contId || pid
 
   // 将URL加密
   const resURL = getddCalcuURL(url, pid, "android", rateType, userId)
@@ -153,10 +153,7 @@ async function getAndroidURL720p(pid) {
     ClientId: client_id,
   }
   printDebug("client_id: " + client_id)
-  // cctv5和5+开启flv后不能回放
-  if (pid != "641886683" && pid != "641886773") {
-    headers["appCode"] = "miguvideo_default_android"
-  }
+  // 不附带 appCode：咪咕已拉黑旧版 AppVersion + appCode=miguvideo_default_android（BLACK_APP_OR_TERMINAL）
   // console.log(headers)
   const str = timestramp + pid + appVersion.substring(0, 8)
   const md5 = getStringMD5(str)
@@ -187,7 +184,10 @@ async function getAndroidURL720p(pid) {
 
   printDebug(respData)
   // console.dir(respData, { depth: null })
-  const url = respData.body.urlInfo?.url
+  if (respData?.rid == 'BLACK_APP_OR_TERMINAL') {
+    printRed("咪咕播放接口拒绝当前客户端标识 (BLACK_APP_OR_TERMINAL)，请检查 AppVersion 或请求头配置")
+  }
+  const url = respData?.body?.urlInfo?.url
   // console.log(rateType)
   // console.log(url)
   if (!url) {
@@ -199,7 +199,7 @@ async function getAndroidURL720p(pid) {
   }
 
   rateType = respData.body.urlInfo?.rateType
-  pid = respData.body.content.contId
+  pid = respData.body.content?.contId || pid
 
   // 将URL加密
   const resURL = getddCalcuURL720p(url, pid)
@@ -253,7 +253,7 @@ async function get302URL(resObj) {
 }
 
 function printLoginInfo(resObj) {
-  if (resObj.content.body?.auth?.logined) {
+  if (resObj?.content?.body?.auth?.logined) {
     printGreen("登录认证成功")
     if (resObj.content.body.auth.authResult == "FAIL") {
       printRed(`认证失败 视频内容不完整 可能缺少相关VIP: ${resObj.content.body.auth.resultDesc}`)
